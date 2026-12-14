@@ -44,9 +44,9 @@ export default async function DashboardPage() {
   const [monthResult, recentResult, budgetResult, goalResult, debtResult] = await Promise.all([
     supabase.from("transactions").select("type:transaction_type,amount,currency:currency_code").eq("user_id", user.id).gte("transaction_date", monthStart).eq("currency_code", currency),
     supabase.from("transactions").select("id,type:transaction_type,amount,currency:currency_code,category,description,transaction_date").eq("user_id", user.id).order("transaction_date", { ascending: false }).limit(6),
-    supabase.from("budgets").select("id,category,amount,currency:currency_code").eq("user_id", user.id).eq("currency", currency),
-    supabase.from("savings_goals").select("id,name,target_amount,current_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency", currency).eq("status", "active"),
-    supabase.from("debts").select("id,remaining_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency", currency).neq("status", "paid"),
+    supabase.from("budgets").select("id,category,amount,currency:currency_code").eq("user_id", user.id).eq("currency_code", currency),
+    supabase.from("savings_goals").select("id,name,target_amount,current_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency_code", currency).eq("status", "active"),
+    supabase.from("debts").select("id,remaining_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency_code", currency).neq("status", "paid"),
   ]);
 
   const monthTransactions = monthResult.data ?? [];
