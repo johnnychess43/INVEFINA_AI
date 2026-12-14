@@ -111,7 +111,13 @@ export async function deleteDebt(formData: FormData) {
   const { supabase, user } = await getUserClient();
   const id = String(formData.get("debtId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) fail("That debt could not be identified.");
-  const { error } = await supabase.from("debts").delete().eq("id", id).eq("user_id", user.id);
-  if (error) fail(error.message);
-  finish("Debt record deleted.");
+  const { data: deleted, error } = await supabase.from("debts")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id")
+    .maybeSingle();
+  if (error) fail(`Could not delete this debt: ${error.message}`);
+  if (!deleted) fail("No matching debt was deleted. Refresh the page and try again.");
+  finish("Debt record deleted successfully.");
 }
