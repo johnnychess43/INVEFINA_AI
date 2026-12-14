@@ -24,7 +24,7 @@ export async function saveBudget(formData: FormData) {
   if (!allowedCategories.includes(category)) fail("Choose a valid budget category.");
   if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999) fail("Enter a budget amount greater than zero.");
   if (!allowedCurrencies.includes(currency)) fail("Choose a supported currency.");
-  if (!/^\\d{4}-\\d{2}$/.test(month)) fail("Choose a valid budget month.");
+  if (!/^\d{4}-\d{2}$/.test(month)) fail("Choose a valid budget month.");
 
   const [year, monthNumber] = month.split("-").map(Number);
   const start = new Date(Date.UTC(year, monthNumber - 1, 1));
