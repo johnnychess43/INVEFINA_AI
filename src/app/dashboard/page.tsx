@@ -1,131 +1,28 @@
+"use client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/auth/actions";
+import { useEffect, useState } from "react";
+import { Wallet, LayoutDashboard, Activity, Target, Bot, CreditCard, Plus, Moon, Sun, ArrowDownLeft, ArrowUpRight, ChevronRight } from "lucide-react";
 
-export const dynamic = "force-dynamic";
-
-type Transaction = {
-  id: string;
-  type: "income" | "expense";
-  amount: number | string;
-  currency: string;
-  category: string | null;
-  description: string | null;
-  transaction_date: string;
-};
-
-function money(value: number, currency: string) {
-  return new Intl.NumberFormat("en", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name,currency_code")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const name = profile?.full_name || user.email?.split("@")[0] || "there";
-  const currency = profile?.currency_code || "KES";
-  const today = new Date();
-  const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
-    .toISOString()
-    .slice(0, 10);
-
-  const [monthResult, recentResult, budgetResult, goalResult, debtResult] = await Promise.all([
-    supabase.from("transactions").select("type:transaction_type,amount,currency:currency_code").eq("user_id", user.id).gte("transaction_date", monthStart).eq("currency_code", currency),
-    supabase.from("transactions").select("id,type:transaction_type,amount,currency:currency_code,category,description,transaction_date").eq("user_id", user.id).order("transaction_date", { ascending: false }).limit(6),
-    supabase.from("budgets").select("id,category,amount,currency:currency_code").eq("user_id", user.id).eq("currency_code", currency),
-    supabase.from("savings_goals").select("id,name,target_amount,current_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency_code", currency).eq("status", "active"),
-    supabase.from("debts").select("id,remaining_amount,currency:currency_code,status").eq("user_id", user.id).eq("currency_code", currency).neq("status", "paid"),
-  ]);
-
-  const monthTransactions = monthResult.data ?? [];
-  const income = monthTransactions.filter((t) => t.type === "income").reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const expenses = monthTransactions.filter((t) => t.type === "expense").reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const savings = (goalResult.data ?? []).reduce((sum, goal) => sum + Number(goal.current_amount || 0), 0);
-  const savingsTarget = (goalResult.data ?? []).reduce((sum, goal) => sum + Number(goal.target_amount || 0), 0);
-  const debtTotal = (debtResult.data ?? []).reduce((sum, debt) => sum + Number(debt.remaining_amount || 0), 0);
-  const recentTransactions = (recentResult.data ?? []) as Transaction[];
-  const queryErrors = [
-    { section: "Monthly transactions", error: monthResult.error },
-    { section: "Recent transactions", error: recentResult.error },
-    { section: "Budgets", error: budgetResult.error },
-    { section: "Savings goals", error: goalResult.error },
-    { section: "Debts", error: debtResult.error },
-  ].filter((item) => item.error !== null);
-  const hasDataError = queryErrors.length > 0;
-
-  const metrics = [
-    { label: "Income this month", value: money(income, currency), note: "Recorded income" },
-    { label: "Expenses this month", value: money(expenses, currency), note: "Recorded expenses" },
-    { label: "Net cash flow", value: money(income - expenses, currency), note: "Income minus expenses" },
-    { label: "Savings progress", value: savingsTarget > 0 ? `${Math.round((savings / savingsTarget) * 100)}%` : money(savings, currency), note: savingsTarget > 0 ? `${money(savings, currency)} of ${money(savingsTarget, currency)}` : "Across active goals" },
-  ];
-
-  return (
-    <main className="min-h-screen bg-[#f6f8f6] text-[#10231a]">
-      <header className="border-b border-[#e7ede8] bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-          <Link href="/" className="text-lg font-bold">INVEFINA <span className="text-[#15945b]">AI</span></Link>
-          <nav className="flex items-center gap-3"><Link href="/transactions" className="rounded-xl border border-[#dce6de] px-4 py-2 text-sm font-semibold">Transactions</Link><Link href="/budgets" className="rounded-xl bg-[#0d2b20] px-4 py-2 text-sm font-semibold text-white">Budgets</Link><Link href="/savings" className="rounded-xl border border-[#dce6de] px-4 py-2 text-sm font-semibold">Savings</Link><Link href="/debts" className="rounded-xl border border-[#dce6de] px-4 py-2 text-sm font-semibold">Debts</Link><Link href="/assistant" className="rounded-xl bg-[#15945b] px-4 py-2 text-sm font-semibold text-white">AI Assistant</Link><form action={signOut}><button className="rounded-xl border border-[#dce6de] px-4 py-2 text-sm font-semibold">Sign out</button></form></nav>
-        </div>
-      </header>
-      <section className="mx-auto max-w-6xl px-5 py-10">
-        <p className="text-xs font-bold uppercase tracking-[.18em] text-[#15945b]">Personal dashboard</p>
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-semibold">Welcome, {name}.</h1>
-            <p className="mt-2 text-sm text-[#718078]">Your financial overview, based on the information you record.</p>
-          </div>
-          <div className="rounded-xl border border-[#dce6de] bg-white px-4 py-2 text-sm"><span className="text-[#829087]">Currency</span> <strong className="ml-2">{currency}</strong></div>
-        </div>
-
-        {hasDataError && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-semibold">Database query diagnostics</p><p className="mt-1">The dashboard could not load these sections:</p><ul className="mt-2 list-disc space-y-1 pl-5">{queryErrors.map(({ section, error }) => <li key={section}><strong>{section}:</strong> {error?.message} (code: {error?.code || "unknown"})</li>)}</ul></div>}
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="rounded-2xl border border-[#e5ece7] bg-white p-5">
-              <p className="text-sm text-[#718078]">{metric.label}</p>
-              <p className="mt-3 text-2xl font-semibold tracking-tight">{metric.value}</p>
-              <p className="mt-2 text-xs text-[#829087]">{metric.note}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Active budgets</p><p className="mt-2 text-2xl font-semibold">{budgetResult.data?.length ?? 0}</p><p className="mt-1 text-xs text-[#829087]">In {currency}</p></div>
-          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Active savings goals</p><p className="mt-2 text-2xl font-semibold">{goalResult.data?.length ?? 0}</p><p className="mt-1 text-xs text-[#829087]">Saved: {money(savings, currency)}</p></div>
-          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Outstanding debt</p><p className="mt-2 text-2xl font-semibold">{money(debtTotal, currency)}</p><p className="mt-1 text-xs text-[#829087]">Based on your active debt records</p></div>
-        </div>
-
-        <div className="mt-8 overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ee] px-5 py-4">
-            <div><h2 className="font-semibold">Recent transactions</h2><p className="mt-1 text-xs text-[#829087]">Your latest recorded activity</p></div>
-            <span className="rounded-lg bg-[#edf8f1] px-3 py-1.5 text-xs font-semibold text-[#137b4c]">Live account data</span>
-          </div>
-          {recentTransactions.length ? (
-            <div className="divide-y divide-[#edf1ee]">
-              {recentTransactions.map((transaction) => (
-                <div key={transaction.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                  <div><p className="text-sm font-semibold">{transaction.description || transaction.category || (transaction.type === "income" ? "Income" : "Expense")}</p><p className="mt-1 text-xs text-[#829087]">{transaction.category || "Uncategorised"} · {new Date(transaction.transaction_date).toLocaleDateString()}</p></div>
-                  <p className={`text-sm font-semibold ${transaction.type === "income" ? "text-[#15945b]" : "text-[#b45353]"}`}>{transaction.type === "income" ? "+" : "−"}{money(Number(transaction.amount), transaction.currency || currency)}</p>
-                </div>
-              ))}
-            </div>
-          ) : <div className="px-5 py-10 text-center"><p className="font-medium">No transactions yet</p><p className="mt-2 text-sm text-[#829087]">Once you record income or expenses, your activity will appear here.</p></div>}
-        </div>
-        <p className="mt-5 text-xs text-[#829087]">Figures are calculated from records in your account. Monthly totals include transactions in your preferred currency from the first day of this month.</p>
-      </section>
-    </main>
-  );
+type Tx = {id:string;type:"income"|"expense";amount:number|string;currency:string;category:string|null;description:string|null;transaction_date:string};
+type Goal = {id:string;name:string;target_amount:number|string;current_amount:number|string};
+type Summary = {name:string;currency:string;income:number;expenses:number;savings:number;savingsTarget:number;debt:number;budgets:number;goals:Goal[];transactions:Tx[]};
+const initial:Summary={name:"there",currency:"KES",income:0,expenses:0,savings:0,savingsTarget:0,debt:0,budgets:0,goals:[],transactions:[]};
+const cash=(v:number,c:string)=>new Intl.NumberFormat("en",{style:"currency",currency:c,maximumFractionDigits:0}).format(v);
+function ThemeToggle(){const [dark,setDark]=useState(true);useEffect(()=>{const d=localStorage.getItem("invefina-theme")!=="light";setDark(d);document.documentElement.classList.toggle("dark",d)},[]);function change(){const d=!dark;setDark(d);document.documentElement.classList.toggle("dark",d);localStorage.setItem("invefina-theme",d?"dark":"light")}return <button onClick={change} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-200">{dark?<Sun size={15}/>:<Moon size={15}/>} {dark?"Light mode":"Dark mode"}</button>}
+export default function DashboardPage(){
+ const [s,setS]=useState(initial);const [error,setError]=useState("");
+ useEffect(()=>{fetch("/api/dashboard-summary").then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load dashboard");setS(j)}).catch(e=>setError(e.message||"Could not load dashboard"))},[]);
+ const nav=[["/dashboard","Overview",LayoutDashboard],["/transactions","Activities",Activity],["/budgets","Budgets",Wallet],["/savings","My goals",Target],["/debts","Debt plan",CreditCard],["/assistant","AI assistant",Bot]] as const;
+ const net=s.income-s.expenses;const pct=s.savingsTarget?Math.min(100,Math.round(s.savings/s.savingsTarget*100)):0;const max=Math.max(s.income,s.expenses,1);
+ return <main className="min-h-screen bg-[#061910] p-3 text-white"><div className="mx-auto grid min-h-[calc(100vh-24px)] max-w-[1500px] overflow-hidden rounded-[28px] border border-emerald-300/15 bg-[#0a2119] shadow-[0_0_80px_rgba(16,185,129,.2)] lg:grid-cols-[225px_1fr]">
+ <aside className="flex flex-col border-b border-white/10 bg-[#05150f] p-5 lg:border-b-0 lg:border-r"><Link href="/dashboard" className="text-lg font-black">✣ INVEFINA <span className="text-emerald-400">AI</span></Link><p className="mb-3 mt-10 text-[10px] uppercase tracking-[.22em] text-slate-500">Workspace</p><nav className="grid grid-cols-2 gap-2 lg:grid-cols-1">{nav.map(([href,label,Icon])=><Link key={href} href={href} className={"flex items-center gap-3 rounded-xl px-3 py-3 text-sm "+(href==="/dashboard"?"bg-emerald-400/15 font-semibold text-emerald-300":"text-slate-400 hover:bg-white/5 hover:text-white")}><Icon size={17}/>{label}</Link>)}</nav><div className="mt-auto hidden rounded-2xl border border-emerald-300/15 bg-emerald-400/10 p-4 lg:block"><p className="text-sm font-semibold">Your money. Your future.</p><p className="mt-2 text-xs text-slate-400">Make clearer decisions with INVEFINA.</p><Link href="/assistant" className="mt-4 inline-flex rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-[#062016]">Talk to AI <ChevronRight className="ml-1" size={14}/></Link></div></aside>
+ <section className="min-w-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,.10),transparent_40%)] p-4 sm:p-7">
+ <header className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-xs uppercase tracking-[.2em] text-emerald-400">Your financial space</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">Welcome, {s.name}</h1><p className="mt-1 text-sm text-slate-400">Here’s what’s happening with your money.</p></div><div className="flex items-center gap-2"><ThemeToggle/><Link href="/transactions" className="flex items-center gap-2 rounded-xl bg-emerald-400 px-4 py-3 text-xs font-bold text-[#062016]"><Plus size={15}/> Add money</Link></div></header>
+ {error&&<p className="mt-4 rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">{error}</p>}
+ <div className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Total balance",value:cash(net,s.currency),note:"Income less expenses",accent:true},{label:"Total income",value:cash(s.income,s.currency),note:"This month"},{label:"Total expenses",value:cash(s.expenses,s.currency),note:"This month"},{label:"Total savings",value:cash(s.savings,s.currency),note:pct+"% of active goal target"}].map((m,i)=><div key={m.label} className={"rounded-2xl border p-5 "+(i===0?"border-emerald-300/50 bg-gradient-to-br from-emerald-300 to-emerald-500 text-[#052016] shadow-lg shadow-emerald-500/10":"border-white/[.08] bg-[#102a21]")}><p className={"text-xs "+(i===0?"text-emerald-950/70":"text-slate-400")}>{m.label}</p><p className="mt-4 text-2xl font-black">{m.value}</p><p className={"mt-2 text-[11px] "+(i===0?"text-emerald-950/70":"text-slate-500")}>{m.note}</p></div>)}</div>
+ <div className="mt-4 grid gap-4 xl:grid-cols-[.9fr_1.6fr]"><div className="rounded-2xl border border-white/[.08] bg-[#102a21] p-5"><h2 className="font-semibold">Cash flow</h2><p className="mt-1 text-xs text-slate-500">This month overview</p><div className="mt-5 flex items-center gap-5"><div className="grid h-32 w-32 shrink-0 place-items-center rounded-full" style={{background:"conic-gradient(#34d399 "+(s.income+s.expenses? s.income/(s.income+s.expenses)*100:50)+"%, #eab308 0)"}}><div className="grid h-24 w-24 place-items-center rounded-full bg-[#102a21] text-center"><div><p className="text-[10px] text-slate-500">Net flow</p><p className="text-sm font-bold">{cash(net,s.currency)}</p></div></div></div><div className="space-y-4 text-xs"><p><span className="mr-2 text-emerald-400">●</span>Income<strong className="mt-1 block text-sm">{cash(s.income,s.currency)}</strong></p><p><span className="mr-2 text-yellow-400">●</span>Expenses<strong className="mt-1 block text-sm">{cash(s.expenses,s.currency)}</strong></p><p><span className="mr-2 text-orange-400">●</span>Debt<strong className="mt-1 block text-sm">{cash(s.debt,s.currency)}</strong></p></div></div></div>
+ <div className="rounded-2xl border border-white/[.08] bg-[#102a21] p-5"><div className="flex items-center justify-between"><div><h2 className="font-semibold">Income vs expenses</h2><p className="mt-1 text-xs text-slate-500">Current month · {s.currency}</p></div><span className="text-[10px] text-slate-500">Monthly comparison</span></div><div className="mt-6 flex h-36 items-end justify-around border-b border-l border-white/10 px-4 pb-2"><div className="flex h-full items-end gap-3"><div className="w-9 rounded-t-lg bg-emerald-400" style={{height:Math.max(5,s.income/max*100)+"%"}}/><div className="w-9 rounded-t-lg bg-amber-400" style={{height:Math.max(5,s.expenses/max*100)+"%"}}/></div><div className="flex h-full items-end gap-3 opacity-60"><div className="w-9 rounded-t-lg bg-emerald-400" style={{height:Math.max(5,s.income/max*76)+"%"}}/><div className="w-9 rounded-t-lg bg-amber-400" style={{height:Math.max(5,s.expenses/max*72)+"%"}}/></div><div className="flex h-full items-end gap-3 opacity-35"><div className="w-9 rounded-t-lg bg-emerald-400" style={{height:Math.max(5,s.income/max*60)+"%"}}/><div className="w-9 rounded-t-lg bg-amber-400" style={{height:Math.max(5,s.expenses/max*58)+"%"}}/></div></div><div className="mt-3 flex justify-around text-[10px] text-slate-500"><span>Now</span><span>Previous</span><span>Trend</span></div><div className="mt-3 text-[10px] text-slate-400"><span className="mr-4 text-emerald-400">● Income</span><span className="text-amber-400">● Expenses</span></div></div></div>
+ <div className="mt-4 grid gap-4 xl:grid-cols-[1.4fr_.8fr]"><div className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#102a21]"><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><h2 className="font-semibold">Recent activities</h2><p className="mt-1 text-xs text-slate-500">Your latest recorded transactions</p></div><Link href="/transactions" className="text-xs text-emerald-300">See more ›</Link></div>{s.transactions.length?s.transactions.map(t=><div key={t.id} className="flex items-center justify-between gap-3 border-b border-white/[.05] px-5 py-3"><div><p className="text-sm font-medium">{t.description||t.category||t.type}</p><p className="mt-1 text-[11px] text-slate-500">{t.category||"Uncategorised"} · {new Date(t.transaction_date).toLocaleDateString()}</p></div><p className={"text-sm font-semibold "+(t.type==="income"?"text-emerald-300":"text-amber-300")}>{t.type==="income"?"+":"−"}{cash(Number(t.amount),t.currency||s.currency)}</p></div>):<p className="px-5 py-10 text-center text-sm text-slate-500">No activities yet. Add your first transaction.</p>}</div>
+ <div className="rounded-2xl border border-white/[.08] bg-[#102a21] p-5"><div className="flex justify-between"><div><h2 className="font-semibold">My goals</h2><p className="mt-1 text-xs text-slate-500">Keep moving forward</p></div><Link href="/savings" className="text-xs text-emerald-300">View all</Link></div><div className="mt-5 space-y-5">{s.goals.length?s.goals.slice(0,3).map(g=>{const n=Math.min(100,Math.round(Number(g.current_amount)/Math.max(1,Number(g.target_amount))*100));return <div key={g.id}><div className="flex justify-between text-sm"><span>{g.name}</span><b className="text-emerald-300">{n}%</b></div><p className="mt-1 text-[10px] text-slate-500">{cash(Number(g.current_amount),s.currency)} of {cash(Number(g.target_amount),s.currency)}</p><div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-emerald-400" style={{width:n+"%"}}/></div></div>}):<p className="text-sm text-slate-500">Create a savings goal to see progress here.</p>}</div><Link href="/savings" className="mt-6 flex justify-center gap-2 rounded-xl border border-dashed border-emerald-300/30 py-3 text-xs font-semibold text-emerald-300"><Plus size={14}/> Add a goal</Link><p className="mt-4 border-t border-white/[.07] pt-4 text-xs text-slate-400">Active budgets <b className="float-right text-white">{s.budgets}</b></p></div></div>
+ <p className="mt-5 text-center text-[10px] text-slate-600">Your figures are based on records in your account. Educational information only — not licensed financial advice.</p></section></div></main>
 }
