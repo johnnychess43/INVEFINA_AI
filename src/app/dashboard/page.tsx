@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { signOut } from "@/app/auth/actions";
 import { useEffect, useState } from "react";
-import { Wallet, LayoutDashboard, Activity, Target, Bot, CreditCard, Plus, Moon, Sun, ArrowDownLeft, ArrowUpRight, ChevronRight } from "lucide-react";
+import { Wallet, LayoutDashboard, Activity, Target, Bot, CreditCard, Plus, Moon, Sun, ChevronRight } from "lucide-react";
 
 type Tx = {id:string;type:"income"|"expense";amount:number|string;currency:string;category:string|null;description:string|null;transaction_date:string};
 type Goal = {id:string;name:string;target_amount:number|string;current_amount:number|string};
