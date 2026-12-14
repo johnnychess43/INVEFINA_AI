@@ -31,7 +31,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
   const paid = debts.filter((debt) => debt.currency_code === currency).reduce((sum, debt) => sum + Math.max(0, Number(debt.original_amount) - Number(debt.remaining_amount)), 0);
   const activeCount = current.filter((debt) => debt.status === "active").length;
   const strategy = params.strategy === "avalanche" ? "avalanche" : "snowball";
-  const ordered = [...debts].filter((debt) => debt.status === "active" && Number(debt.remaining_amount) > 0);
+  const ordered = [...debts].filter((debt) => debt.currency_code === currency && debt.status === "active" && Number(debt.remaining_amount) > 0);
   ordered.sort((a, b) => strategy === "avalanche"
     ? Number(b.interest_rate) - Number(a.interest_rate)
     : Number(a.remaining_amount) - Number(b.remaining_amount));
