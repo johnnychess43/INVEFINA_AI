@@ -24,6 +24,10 @@ type SpeechWindow = Window & {
 };
 
 const suggestions = [
+  "Where do I record my income and expenses?",
+  "How do I create a budget or savings goal?",
+  "What does each section of INVEFINA do?",
+  "How do I use the dark and light mode toggle?",
   "How can I reduce my spending this month?",
   "Explain my cash flow in simple terms.",
   "What is the difference between saving and investing?",
@@ -56,7 +60,7 @@ export default function AssistantPage() {
         setConversationId(data.conversationId || null);
         setMessages(data.messages?.length
           ? data.messages.map((item: { role: "user" | "model"; content: string }) => ({ role: item.role, content: item.content }))
-          : [{ role: "model", content: "Hello! I'm INVEFINA AI. I can help you understand your recorded finances, build better money habits, and learn about financial topics. What would you like to work on today?" }]);
+          : [{ role: "model", content: "Hello! I'm INVEFINA AI. I can help you understand your recorded finances, build better money habits, and learn about financial topics. I can also show you around INVEFINA. Ask me where to record a transaction, create a budget, track a savings goal, or manage debt. What would you like help with?" }]);
       })
       .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load chat history."); });
     return () => { active = false; };
@@ -218,7 +222,7 @@ export default function AssistantPage() {
         <div className="mb-6">
           <p className="text-xs font-bold uppercase tracking-[.18em] text-[#15945b]">Your financial companion</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">AI Financial Assistant</h1>
-          <p className="mt-2 max-w-2xl text-sm text-[#718078]">Ask questions, understand your money, and explore practical ways to improve your financial habits.</p>
+          <p className="mt-2 max-w-2xl text-sm text-[#718078]">Ask about your finances or let INVEFINA guide you through every section of the app, explain what each feature does, and show you where to go.</p>
         </div>
         <div className="mb-5 rounded-3xl border border-[#dce9df] bg-white p-5 shadow-sm sm:flex sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
@@ -236,7 +240,7 @@ export default function AssistantPage() {
         <div className="flex min-h-[62vh] flex-col overflow-hidden rounded-3xl border border-[#e5ece7] bg-white shadow-sm">
           <div className="flex items-center gap-3 border-b border-[#edf1ee] px-5 py-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eaf7ef] text-[#15945b]"><Bot size={23} /></div>
-            <div><p className="font-semibold">INVEFINA AI</p><p className="text-xs text-[#829087]">Financial education · Account-aware insights · Voice conversation</p></div>
+            <div><p className="font-semibold">INVEFINA AI</p><p className="text-xs text-[#829087]">App navigation · Financial education · Account-aware insights</p></div>
             <span className="ml-auto rounded-full bg-[#edf8f1] px-3 py-1 text-xs font-semibold text-[#137b4c]">{voiceMode ? "Teaching mode" : "Ready"}</span>
           </div>
           <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
