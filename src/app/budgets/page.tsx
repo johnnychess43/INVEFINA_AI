@@ -54,7 +54,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
     <main className="min-h-screen bg-[#f6f8f6] text-[#10231a]">
       <header className="border-b border-[#e7ede8] bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <Link href="/" className="text-lg font-bold">INVEFINA <span className="text-[#15945b]">AI</span></Link>
-        <nav className="flex items-center gap-3 text-sm"><Link href="/dashboard" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Dashboard</Link><Link href="/transactions" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Transactions</Link><Link href="/savings" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Savings</Link><form action={signOut}><button className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Sign out</button></form></nav>
+        <nav className="flex items-center gap-3 text-sm"><Link href="/dashboard" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Dashboard</Link><Link href="/transactions" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Transactions</Link><Link href="/savings" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Savings</Link><Link href="/debts" className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Debts</Link><form action={signOut}><button className="rounded-xl border border-[#dce6de] px-3 py-2 font-semibold">Sign out</button></form></nav>
       </div></header>
       <section className="mx-auto max-w-6xl px-5 py-9">
         <p className="text-xs font-bold uppercase tracking-[.18em] text-[#15945b]">Plan with purpose</p>
