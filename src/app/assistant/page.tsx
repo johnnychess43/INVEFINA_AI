@@ -32,7 +32,7 @@ export default function AssistantPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch("/assistant", {
+      const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: text, history: previous.slice(-10) }),
