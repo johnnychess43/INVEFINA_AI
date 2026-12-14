@@ -56,7 +56,7 @@ export default async function DashboardPage() {
   const savingsTarget = (goalResult.data ?? []).reduce((sum, goal) => sum + Number(goal.target_amount || 0), 0);
   const debtTotal = (debtResult.data ?? []).reduce((sum, debt) => sum + Number(debt.remaining_amount || 0), 0);
   const recentTransactions = (recentResult.data ?? []) as Transaction[];
-  const hasDataError = [monthResult.error, recentResult.error, budgetResult.error, goalResult.error, debtResult.error].some(Boolean);
+  const queryErrors = [\n    ["Monthly transactions", monthResult.error],\n    ["Recent transactions", recentResult.error],\n    ["Budgets", budgetResult.error],\n    ["Savings goals", goalResult.error],\n    ["Debts", debtResult.error],\n  ].filter((entry): entry is [string, NonNullable<typeof entry[1]>] => Boolean(entry[1]));\n  const hasDataError = queryErrors.length > 0;
 
   const metrics = [
     { label: "Income this month", value: money(income, currency), note: "Recorded income" },
@@ -83,7 +83,7 @@ export default async function DashboardPage() {
           <div className="rounded-xl border border-[#dce6de] bg-white px-4 py-2 text-sm"><span className="text-[#829087]">Currency</span> <strong className="ml-2">{currency}</strong></div>
         </div>
 
-        {hasDataError && <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Some financial information could not be loaded. Refresh the page or check your database permissions.</p>}
+        {hasDataError && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-semibold">Database query diagnostics</p><p className="mt-1">The dashboard could not load these sections:</p><ul className="mt-2 list-disc space-y-1 pl-5">{queryErrors.map(([section, error]) => <li key={section}><strong>{section}:</strong> {error.message} (code: {error.code || "unknown"})</li>)}</ul></div>}
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map((metric) => (
