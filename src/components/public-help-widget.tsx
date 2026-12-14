@@ -28,7 +28,7 @@ export default function PublicHelpWidget(){
  }
  function submit(e:FormEvent){e.preventDefault();void send(input);}
  return <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3">
-  {open&&<section aria-label="INVEFINA public AI help" className="flex h-[min( min(620px,calc(100vh-110px)),560px)] w-[min( min(390px,calc(100vw-28px)),390px)] flex-col overflow-hidden rounded-3xl border border-[#dce9e0] bg-white shadow-[0_20px_70px_rgba(0,0,0,.24)]">
+  {open&&<section aria-label="INVEFINA public AI help" className="flex h-[min(560px,calc(100vh-110px))] w-[min(390px,calc(100vw-28px))] flex-col overflow-hidden rounded-3xl border border-[#dce9e0] bg-white shadow-[0_20px_70px_rgba(0,0,0,.24)]">
    <header className="flex items-center gap-3 bg-[#09271b] px-4 py-4 text-white">
     <span className="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-400/15 text-emerald-200"><Bot size={22}/></span>
     <div className="min-w-0 flex-1"><p className="text-sm font-semibold">INVEFINA AI Guide</p><p className="mt-0.5 text-[11px] text-emerald-100/75">Here to help you explore</p></div>
