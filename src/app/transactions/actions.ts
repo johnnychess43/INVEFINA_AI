@@ -3,11 +3,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Route } from "next";
 
 const allowedCurrencies = ["KES", "USD", "GBP", "EUR", "UGX", "TZS", "RWF", "ZAR", "NGN", "INR", "CAD", "AUD"];
 
 function message(value: string) {
   return encodeURIComponent(value.slice(0, 160));
+}
+
+function showError(value: string): never {
+  redirect((`/transactions?error=${message(value)}`) as Route);
 }
 
 export async function createTransaction(formData: FormData) {
@@ -23,19 +28,19 @@ export async function createTransaction(formData: FormData) {
   const date = String(formData.get("transaction_date") ?? "");
 
   if (!["income", "expense"].includes(type)) {
-    redirect("/transactions?error=" + message("Choose income or expense."));
+    showError("Choose income or expense.");
   }
   if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999) {
-    redirect("/transactions?error=" + message("Enter an amount greater than zero."));
+    showError("Enter an amount greater than zero.");
   }
   if (!allowedCurrencies.includes(currency)) {
-    redirect("/transactions?error=" + message("Choose a supported currency."));
+    showError("Choose a supported currency.");
   }
   if (!category || category.length > 60 || description.length > 180) {
-    redirect("/transactions?error=" + message("Enter a category (up to 60 characters) and a description under 180 characters."));
+    showError("Enter a category (up to 60 characters) and a description under 180 characters.");
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
-    redirect("/transactions?error=" + message("Choose a valid transaction date."));
+    showError("Choose a valid transaction date.");
   }
 
   const { error } = await supabase.from("transactions").insert({
@@ -48,7 +53,7 @@ export async function createTransaction(formData: FormData) {
     transaction_date: date,
   });
 
-  if (error) redirect("/transactions?error=" + message(error.message));
+  if (error) showError(error.message);
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
   redirect("/transactions?success=Transaction%20saved.");
@@ -61,7 +66,7 @@ export async function deleteTransaction(formData: FormData) {
 
   const id = String(formData.get("transactionId") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    redirect("/transactions?error=" + message("That transaction could not be identified."));
+    showError("That transaction could not be identified.");
   }
 
   const { error } = await supabase
