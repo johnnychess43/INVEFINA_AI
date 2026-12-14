@@ -8,3 +8,19 @@ html { scroll-behavior: smooth; }
 body { margin: 0; background: #f6f8f6; color: #10231a; font-family: Arial, Helvetica, sans-serif; }
 button, a { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #b9f3d0; color: #07130f; }
+
+/* Light appearance for the redesigned dashboard. The preference is controlled by the dashboard theme toggle. */
+html:not(.dark) .invefina-dashboard { background: #eef5f0 !important; color: #10231a !important; }
+html:not(.dark) .invefina-dashboard [class~="bg-[#0a2119]"],
+html:not(.dark) .invefina-dashboard [class~="bg-[#102a21]"],
+html:not(.dark) .invefina-dashboard [class~="bg-[#05150f]"] { background-color: #ffffff !important; }
+html:not(.dark) .invefina-dashboard [class~="bg-[#061910]"] { background-color: #eef5f0 !important; }
+html:not(.dark) .invefina-dashboard [class~="text-white"] { color: #10231a !important; }
+html:not(.dark) .invefina-dashboard [class~="text-slate-400"],
+html:not(.dark) .invefina-dashboard [class~="text-slate-500"],
+html:not(.dark) .invefina-dashboard [class~="text-slate-600"] { color: #64756b !important; }
+html:not(.dark) .invefina-dashboard [class*="border-white"] { border-color: #dce8df !important; }
+html:not(.dark) .invefina-dashboard [class*="text-emerald-300"] { color: #087b4b !important; }
+html:not(.dark) .invefina-dashboard [class*="text-amber-300"] { color: #a16207 !important; }
+html:not(.dark) .invefina-dashboard [class*="bg-white/"] { background-color: #edf4ef !important; }
+html:not(.dark) .invefina-dashboard [class*="bg-[#102a21]"] { background-color: #ffffff !important; }
