@@ -33,6 +33,7 @@ const suggestions = [
 export default function AssistantPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
@@ -52,6 +53,7 @@ export default function AssistantPage() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load saved chats.");
         if (!active) return;
+        setConversationId(data.conversationId || null);
         setMessages(data.messages?.length
           ? data.messages.map((item: { role: "user" | "model"; content: string }) => ({ role: item.role, content: item.content }))
           : [{ role: "model", content: "Hello! I'm INVEFINA AI. I can help you understand your recorded finances, build better money habits, and learn about financial topics. What would you like to work on today?" }]);
@@ -146,6 +148,7 @@ export default function AssistantPage() {
     event?.preventDefault();
     const text = (suggested ?? question).trim();
     if (!text || loading) return;
+    if (!conversationId) { setError("Your saved chat is still loading. Please try again in a moment."); return; }
     const previous = messages.filter((message, index) => !(index === 0 && message.role === "model"));
     setMessages((current) => [...current, { role: "user", content: text }]);
     setQuestion("");
@@ -155,7 +158,7 @@ export default function AssistantPage() {
       const savedUser = await fetch("/api/assistant/history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "user", content: text }),
+        body: JSON.stringify({ conversationId, role: "user", content: text }),
       });
       if (!savedUser.ok) throw new Error("Your message could not be saved. Please try again.");
       const response = await fetch("/api/assistant", {
@@ -169,7 +172,7 @@ export default function AssistantPage() {
       const savedAssistant = await fetch("/api/assistant/history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "model", content: answer }),
+        body: JSON.stringify({ conversationId, role: "model", content: answer }),
       });
       if (!savedAssistant.ok) setError("The reply arrived, but could not be saved to your chat history.");
       setMessages((current) => {
