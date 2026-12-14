@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
-import { ArrowLeft, Bot, Send, Sparkles, UserRound } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
+import { ArrowLeft, Bot, Send, Sparkles, UserRound, Volume2, Square } from "lucide-react";
 
 type Message = { role: "user" | "model"; content: string };
 
@@ -20,6 +20,42 @@ export default function AssistantPage() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function speakReply(content: string, index: number) {
+    if (!("speechSynthesis" in window)) {
+      setError("Voice playback is not supported by this browser. Try a recent version of Chrome or Edge.");
+      return;
+    }
+    if (speakingIndex === index) {
+      window.speechSynthesis.cancel();
+      setSpeakingIndex(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(content);
+    utterance.lang = "en-US";
+    utterance.rate = 0.96;
+    utterance.pitch = 1;
+    utterance.onstart = () => setSpeakingIndex(index);
+    utterance.onend = () => setSpeakingIndex(null);
+    utterance.onerror = () => setSpeakingIndex(null);
+    setSpeakingIndex(index);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function stopSpeaking() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeakingIndex(null);
+  }
 
   async function sendMessage(event?: FormEvent, suggested?: string) {
     event?.preventDefault();
@@ -64,14 +100,24 @@ export default function AssistantPage() {
         <div className="flex min-h-[62vh] flex-col overflow-hidden rounded-3xl border border-[#e5ece7] bg-white shadow-sm">
           <div className="flex items-center gap-3 border-b border-[#edf1ee] px-5 py-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eaf7ef] text-[#15945b]"><Bot size={23} /></div>
-            <div><p className="font-semibold">INVEFINA AI</p><p className="text-xs text-[#829087]">Financial education · Account-aware insights</p></div>
+            <div><p className="font-semibold">INVEFINA AI</p><p className="text-xs text-[#829087]">Financial education · Account-aware insights · Voice replies</p></div>
             <span className="ml-auto rounded-full bg-[#edf8f1] px-3 py-1 text-xs font-semibold text-[#137b4c]">Ready</span>
           </div>
           <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
             {messages.map((message, index) => (
               <div key={index} className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                 {message.role === "model" && <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#eaf7ef] text-[#15945b]"><Bot size={17} /></div>}
-                <div className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "bg-[#0d2b20] text-white" : "bg-[#f2f6f3] text-[#263a30]"}`}>{message.content}</div>
+                <div className="max-w-[88%]">
+                  <div className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "bg-[#0d2b20] text-white" : "bg-[#f2f6f3] text-[#263a30]"}`}>{message.content}</div>
+                  {message.role === "model" && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button" onClick={() => speakReply(message.content, index)} className="inline-flex items-center gap-1.5 rounded-full border border-[#dce6de] px-3 py-1.5 text-xs font-medium text-[#426052] transition hover:border-[#15945b] hover:bg-[#f3faf5]" aria-label={speakingIndex === index ? "Stop speaking" : "Read reply aloud"}>
+                        {speakingIndex === index ? <Square size={13} /> : <Volume2 size={14} />}
+                        {speakingIndex === index ? "Stop" : "Read aloud"}
+                      </button>
+                    </div>
+                  )}
+                </div>
                 {message.role === "user" && <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e9eeeb] text-[#52645a]"><UserRound size={17} /></div>}
               </div>
             ))}
@@ -84,7 +130,10 @@ export default function AssistantPage() {
               <textarea value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} placeholder="Ask about budgeting, saving, debt, or financial concepts…" rows={2} maxLength={2000} className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[#9aa69e]" />
               <button type="submit" disabled={!question.trim() || loading} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d2b20] text-white transition hover:bg-[#15945b] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={18} /></button>
             </div>
-            <p className="mt-2 text-center text-[11px] text-[#9aa69e]">AI can make mistakes. Educational information only — not licensed financial advice. Never share passwords, PINs, or card details.</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <p className="text-[11px] text-[#9aa69e]">AI can make mistakes. Educational information only — not licensed financial advice. Never share passwords, PINs, or card details.</p>
+              {speakingIndex !== null && <button type="button" onClick={stopSpeaking} className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#15945b]"><Square size={12} /> Stop voice</button>}
+            </div>
           </form>
         </div>
       </section>
