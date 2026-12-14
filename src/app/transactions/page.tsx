@@ -39,8 +39,9 @@ export default async function TransactionsPage({
   const preferredCurrency = profile?.currency_code || "KES";
   const today = new Date().toISOString().slice(0, 10);
   const records = transactions ?? [];
-  const income = records.filter((item) => item.transaction_type === "income").reduce((sum, item) => sum + Number(item.amount), 0);
-  const expenses = records.filter((item) => item.transaction_type === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
+  const preferredCurrencyRecords = records.filter((item) => item.currency_code === preferredCurrency);
+  const income = preferredCurrencyRecords.filter((item) => item.transaction_type === "income").reduce((sum, item) => sum + Number(item.amount), 0);
+  const expenses = preferredCurrencyRecords.filter((item) => item.transaction_type === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
 
   return (
     <main className="min-h-screen bg-[#f6f8f6] text-[#10231a]">
@@ -65,8 +66,8 @@ export default async function TransactionsPage({
         {params.success && <div role="status" className="mt-5 rounded-xl border border-[#cce9d6] bg-[#edf8f1] p-3 text-sm text-[#126b42]">{params.success}</div>}
 
         <div className="mt-7 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Income in latest 100 records</p><p className="mt-2 text-2xl font-semibold text-[#15945b]">{money(income, preferredCurrency)}</p></div>
-          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Expenses in latest 100 records</p><p className="mt-2 text-2xl font-semibold">{money(expenses, preferredCurrency)}</p></div>
+          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Income in {preferredCurrency}</p><p className="mt-2 text-2xl font-semibold text-[#15945b]">{money(income, preferredCurrency)}</p></div>
+          <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Expenses in {preferredCurrency}</p><p className="mt-2 text-2xl font-semibold">{money(expenses, preferredCurrency)}</p></div>
           <div className="rounded-2xl border border-[#e5ece7] bg-white p-5"><p className="text-sm text-[#718078]">Transactions shown</p><p className="mt-2 text-2xl font-semibold">{records.length}</p></div>
         </div>
 
