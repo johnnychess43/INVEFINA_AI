@@ -8,13 +8,14 @@ export async function GET() {
  const {data:profile}=await supabase.from("profiles").select("full_name,currency_code").eq("id",user.id).maybeSingle();
  const currency=profile?.currency_code||"KES";
  const start=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
- const [tx,budgets,goals,debts]=await Promise.all([
+ const [tx,monthTx,budgets,goals,debts]=await Promise.all([
   supabase.from("transactions").select("id,type:transaction_type,amount,currency:currency_code,category,description,transaction_date").eq("user_id",user.id).order("transaction_date",{ascending:false}).limit(7),
+  supabase.from("transactions").select("type:transaction_type,amount,currency:currency_code,transaction_date").eq("user_id",user.id).eq("currency_code",currency).gte("transaction_date",start),
   supabase.from("budgets").select("id").eq("user_id",user.id),
   supabase.from("savings_goals").select("id,name,target_amount,current_amount,currency_code").eq("user_id",user.id).eq("status","active"),
   supabase.from("debts").select("remaining_amount").eq("user_id",user.id).neq("status","paid")
  ]);
- const month=(tx.data||[]).filter(t=>t.transaction_date>=start&&t.currency===currency);
+ const month=monthTx.data||[];
  const matching=(goals.data||[]).filter(g=>g.currency_code===currency);
  return NextResponse.json({
   name:profile?.full_name||user.email?.split("@")[0]||"there",currency,
