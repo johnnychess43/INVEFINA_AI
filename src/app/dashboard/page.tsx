@@ -56,7 +56,14 @@ export default async function DashboardPage() {
   const savingsTarget = (goalResult.data ?? []).reduce((sum, goal) => sum + Number(goal.target_amount || 0), 0);
   const debtTotal = (debtResult.data ?? []).reduce((sum, debt) => sum + Number(debt.remaining_amount || 0), 0);
   const recentTransactions = (recentResult.data ?? []) as Transaction[];
-  const queryErrors = [\n    ["Monthly transactions", monthResult.error],\n    ["Recent transactions", recentResult.error],\n    ["Budgets", budgetResult.error],\n    ["Savings goals", goalResult.error],\n    ["Debts", debtResult.error],\n  ].filter((entry): entry is [string, NonNullable<typeof entry[1]>] => Boolean(entry[1]));\n  const hasDataError = queryErrors.length > 0;
+  const queryErrors = [
+    { section: "Monthly transactions", error: monthResult.error },
+    { section: "Recent transactions", error: recentResult.error },
+    { section: "Budgets", error: budgetResult.error },
+    { section: "Savings goals", error: goalResult.error },
+    { section: "Debts", error: debtResult.error },
+  ].filter((item) => item.error !== null);
+  const hasDataError = queryErrors.length > 0;
 
   const metrics = [
     { label: "Income this month", value: money(income, currency), note: "Recorded income" },
