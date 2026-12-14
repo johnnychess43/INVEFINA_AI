@@ -75,7 +75,7 @@ export async function deleteTransaction(formData: FormData) {
     .eq("id", id)
     .eq("user_id", user.id);
 
-  if (error) redirect("/transactions?error=" + message(error.message));
+  if (error) showError(error.message);
   revalidatePath("/transactions");
   revalidatePath("/dashboard");
   redirect("/transactions?success=Transaction%20deleted.");
