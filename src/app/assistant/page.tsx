@@ -31,9 +31,7 @@ const suggestions = [
 ];
 
 export default function AssistantPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    { role: "model", content: "Hello! I'm INVEFINA AI. I can help you understand your recorded finances, build better money habits, and learn about financial topics. What would you like to work on today?" },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -46,6 +44,21 @@ export default function AssistantPage() {
   useEffect(() => {
     voiceModeRef.current = voiceMode;
   }, [voiceMode]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/assistant/history")
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load saved chats.");
+        if (!active) return;
+        setMessages(data.messages?.length
+          ? data.messages.map((item: { role: "user" | "model"; content: string }) => ({ role: item.role, content: item.content }))
+          : [{ role: "model", content: "Hello! I'm INVEFINA AI. I can help you understand your recorded finances, build better money habits, and learn about financial topics. What would you like to work on today?" }]);
+      })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Could not load chat history."); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -139,6 +152,12 @@ export default function AssistantPage() {
     setError("");
     setLoading(true);
     try {
+      const savedUser = await fetch("/api/assistant/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "user", content: text }),
+      });
+      if (!savedUser.ok) throw new Error("Your message could not be saved. Please try again.");
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,6 +166,12 @@ export default function AssistantPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to get a response.");
       const answer = String(data.answer ?? "I couldn't prepare a response. Please try again.");
+      const savedAssistant = await fetch("/api/assistant/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "model", content: answer }),
+      });
+      if (!savedAssistant.ok) setError("The reply arrived, but could not be saved to your chat history.");
       setMessages((current) => {
         const next = [...current, { role: "model" as const, content: answer }];
         if (fromVoice && voiceModeRef.current) {
@@ -225,7 +250,7 @@ export default function AssistantPage() {
             {loading && <div className="flex items-center gap-3 text-sm text-[#718078]"><div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#eaf7ef] text-[#15945b]"><Sparkles size={17} /></div>INVEFINA is thinking…</div>}
             {listening && <div className="ml-11 inline-flex items-center gap-2 rounded-full bg-[#eaf7ef] px-3 py-2 text-xs font-semibold text-[#137b4c]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#15945b]" /> Listening… speak now</div>}
             {error && <div className="ml-11 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>}
-            {messages.length === 1 && <div className="ml-11 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} onClick={() => sendMessage(undefined, suggestion)} className="rounded-full border border-[#dce6de] px-3 py-2 text-left text-xs text-[#52645a] transition hover:border-[#15945b] hover:bg-[#f3faf5]">{suggestion}</button>)}</div>}
+            {(messages.length === 0 || (messages.length === 1 && messages[0].role === "model")) && <div className="ml-11 flex flex-wrap gap-2">{suggestions.map((suggestion) => <button key={suggestion} onClick={() => sendMessage(undefined, suggestion)} className="rounded-full border border-[#dce6de] px-3 py-2 text-left text-xs text-[#52645a] transition hover:border-[#15945b] hover:bg-[#f3faf5]">{suggestion}</button>)}</div>}
           </div>
           <form onSubmit={sendMessage} className="border-t border-[#edf1ee] p-4 sm:p-5">
             <div className="flex items-end gap-3 rounded-2xl border border-[#dce6de] bg-[#fbfdfb] p-2 focus-within:border-[#15945b]">
