@@ -24,3 +24,50 @@ html:not(.dark) .invefina-dashboard [class*="text-emerald-300"] { color: #087b4b
 html:not(.dark) .invefina-dashboard [class*="text-amber-300"] { color: #a16207 !important; }
 html:not(.dark) .invefina-dashboard [class*="bg-white/"] { background-color: #edf4ef !important; }
 html:not(.dark) .invefina-dashboard [class*="bg-[#102a21]"] { background-color: #ffffff !important; }
+
+
+/* App-wide dark appearance, controlled by the persistent global theme button. */
+html.dark { color-scheme: dark; }
+html.dark body {
+  background: #061910 !important;
+  color: #edf7f0;
+}
+html.dark main {
+  background-color: #061910 !important;
+  color: #edf7f0;
+}
+html.dark main [class*="bg-white"],
+html.dark main [class*="bg-[#f"],
+html.dark main [class*="bg-[#e"] {
+  background-color: #102a21 !important;
+}
+html.dark main [class*="text-[#102"],
+html.dark main [class*="text-[#345"],
+html.dark main [class*="text-[#536"],
+html.dark main [class*="text-[#627"],
+html.dark main [class*="text-[#637"],
+html.dark main [class*="text-[#718"],
+html.dark main [class*="text-[#829"],
+html.dark main [class*="text-[#91"],
+html.dark main [class*="text-[#75"] {
+  color: #d0ded5 !important;
+}
+html.dark main [class*="border-[#e"],
+html.dark main [class*="border-[#d"] {
+  border-color: rgba(167, 243, 208, .16) !important;
+}
+html.dark main input,
+html.dark main textarea,
+html.dark main select {
+  background-color: #0b2419;
+  color: #edf7f0;
+  border-color: rgba(167, 243, 208, .24);
+}
+html.dark main input::placeholder,
+html.dark main textarea::placeholder {
+  color: #8ca697;
+}
+html.dark main footer,
+html.dark main header {
+  border-color: rgba(167, 243, 208, .14);
+}
