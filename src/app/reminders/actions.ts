@@ -20,7 +20,7 @@ export async function createReminder(formData: FormData) {
   const allowedTypes = ["bill", "budget", "savings", "other"];
 
   if (title.length < 2 || title.length > 120) message("error", "Enter a title between 2 and 120 characters.");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(`${dueDate}T00:00:00Z`))) message("error", "Choose a valid due date.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(`${dueDate}T00:00:00Z`))) message("error", "Choose a valid due date.");
   if (!allowedTypes.includes(reminderType)) message("error", "Choose a valid reminder category.");
 
   const { error } = await supabase.from("reminders").insert({
