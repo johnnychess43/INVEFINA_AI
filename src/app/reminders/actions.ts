@@ -64,3 +64,37 @@ export async function deleteReminder(formData: FormData) {
   revalidatePath("/reminders");
   message("success", "Reminder deleted.");
 }
+
+export async function sendTestReminderEmail() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  if (!user.email) message("error", "Your account does not have an email address.");
+
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) message("error", "Email is not configured yet. Add RESEND_API_KEY in Vercel and redeploy.");
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "INVEFINA AI <onboarding@resend.dev>",
+      to: [user.email],
+      subject: "INVEFINA AI — email reminders are connected",
+      html: "<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#183629\"><h2 style=\"color:#15945b\">Email test successful</h2><p>Your INVEFINA AI account can now send email notifications through Resend.</p><p>When email reminders are enabled, you can receive helpful notices about upcoming bills, budgets and savings goals.</p><p style=\"color:#718078;font-size:13px\">This was a test message sent from your INVEFINA AI account.</p></div>",
+    }),
+    cache: "no-store",
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = typeof result?.message === "string" ? result.message : "Resend could not send the test email.";
+    message("error", detail.slice(0, 220));
+  }
+  revalidatePath("/reminders");
+  message("success", `Test email accepted by Resend for ${user.email}. Check your inbox and spam folder.`);
+}
+
