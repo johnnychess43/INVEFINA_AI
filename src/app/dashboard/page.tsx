@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { useEffect, useState } from "react";
-import { Wallet, LayoutDashboard, Activity, Target, Bot, CreditCard, Plus, ChevronRight, CircleHelp } from "lucide-react";
+import { Wallet, LayoutDashboard, Activity, Target, Bot, CreditCard, Plus, ChevronRight, CircleHelp, FileBarChart2 } from "lucide-react";
 
 type Tx = {id:string;type:"income"|"expense";amount:number|string;currency:string;category:string|null;description:string|null;transaction_date:string};
 type Goal = {id:string;name:string;target_amount:number|string;current_amount:number|string};
@@ -12,7 +12,7 @@ const cash=(v:number,c:string)=>new Intl.NumberFormat("en",{style:"currency",cur
 export default function DashboardPage(){
  const [s,setS]=useState(initial);const [error,setError]=useState("");
  useEffect(()=>{fetch("/api/dashboard-summary").then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not load dashboard");setS(j)}).catch(e=>setError(e.message||"Could not load dashboard"))},[]);
- const nav=[["/dashboard","Overview",LayoutDashboard],["/transactions","Activities",Activity],["/budgets","Budgets",Wallet],["/savings","My goals",Target],["/debts","Debt plan",CreditCard],["/assistant","AI assistant",Bot],["/assistant","Help & app guide",CircleHelp]] as const;
+ const nav=[["/dashboard","Overview",LayoutDashboard],["/transactions","Activities",Activity],["/budgets","Budgets",Wallet],["/savings","My goals",Target],["/debts","Debt plan",CreditCard],["/assistant","AI assistant",Bot],["/assistant","Help & app guide",CircleHelp],["/reports","Financial reports",FileBarChart2]] as const;
  const net=s.income-s.expenses;const pct=s.savingsTarget?Math.min(100,Math.round(s.savings/s.savingsTarget*100)):0;const max=Math.max(s.income,s.expenses,1);
  const hasFinancialData=s.income>0||s.expenses>0||s.savingsTarget>0||s.debt>0||s.budgets>0;
  const cashFlowPoints=s.income+s.expenses>0?(net<=0?0:Math.round(Math.min(1,net/Math.max(s.income,1))*40)):0;
