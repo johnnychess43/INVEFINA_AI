@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Bell, CalendarClock, CheckCircle2, Circle, Clock3, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/auth/actions";
-import { createReminder, deleteReminder, toggleReminder } from "./actions";
+import { createReminder, deleteReminder, sendTestReminderEmail, toggleReminder } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +100,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
               <div><label htmlFor="description" className="mb-1.5 block text-sm font-medium">Note <span className="font-normal text-[#829087]">(optional)</span></label><textarea id="description" name="description" maxLength={500} rows={3} placeholder="Add any useful details..." className="w-full rounded-xl border border-[#dce6de] px-3 py-3 text-sm"/></div>
               <button type="submit" className="w-full rounded-xl bg-[#0d2b20] px-4 py-3 text-sm font-semibold text-white hover:bg-[#174532]">Save reminder</button>
             </form>
-            <p className="mt-4 text-xs leading-5 text-[#829087]">These are in-app reminders. They appear here as upcoming, due today or overdue; email, SMS and push notifications are not enabled yet.</p>
+            <div className="mt-5 rounded-xl border border-[#dceee2] bg-[#f3faf5] p-4"><h3 className="text-sm font-semibold text-[#145c3c]">Email delivery test</h3><p className="mt-1 text-xs leading-5 text-[#60786b]">Send a one-time test message to your INVEFINA sign-in email to confirm Resend is connected.</p><form action={sendTestReminderEmail} className="mt-3"><button type="submit" className="w-full rounded-xl border border-[#15945b] bg-white px-4 py-2.5 text-sm font-semibold text-[#137b4c] hover:bg-[#edf8f1]">Send test email</button></form></div><p className="mt-4 text-xs leading-5 text-[#829087]">Your reminders are currently saved in the app. Automatic scheduled email reminders will be the next step after we confirm this test.</p>
           </section>
           <section className="space-y-6">
             {grouped.map((group) => <div key={group.title} className="overflow-hidden rounded-2xl border border-[#e5ece7] bg-white">
