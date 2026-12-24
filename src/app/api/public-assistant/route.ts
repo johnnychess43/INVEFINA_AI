@@ -5,6 +5,12 @@ type ChatMessage={role:"user"|"model";content:string};
 
 export async function POST(request:Request){
  try{
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 12 * 1024) return NextResponse.json({error:"Request is too large."},{status:413});
+  const origin = request.headers.get("origin");
+  if (origin && new URL(origin).origin !== new URL(request.url).origin) {
+   return NextResponse.json({error:"Cross-origin requests are not allowed."},{status:403});
+  }
   const apiKey=process.env.GEMINI_API_KEY;
   if(!apiKey)return NextResponse.json({error:"The help assistant is temporarily unavailable."},{status:503});
   const body=await request.json();
