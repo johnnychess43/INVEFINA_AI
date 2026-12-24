@@ -12,6 +12,12 @@ function total(rows: Array<{ amount?: number | string | null }>) {
 
 export async function POST(request: Request) {
   try {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 32 * 1024) return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+    const origin = request.headers.get("origin");
+    if (origin && new URL(origin).origin !== new URL(request.url).origin) {
+      return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
+    }
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "Please sign in to use the assistant." }, { status: 401 });

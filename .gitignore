@@ -1,8 +1,11 @@
 node_modules
 .next
 out
-.env
-.env.local
-.env.*.local
 .vercel
+.env*
+!.env.example
 .DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
